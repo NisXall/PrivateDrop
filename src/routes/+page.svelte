@@ -39,7 +39,6 @@
       await job();
       message = '';
     } catch (error) {
-      if (import.meta.env.DEV) console.error(error);
       // Only our own messages are shown, so document content cannot leak into them.
       const own = error instanceof Error && error.message.startsWith('The file');
       message = own ? (error as Error).message : 'That did not work. Use an undamaged PDF without a password.';
