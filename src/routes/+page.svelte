@@ -5,6 +5,7 @@
   import PageView from '#lib/components/PageView.svelte';
   import { check, exportPdf, sample, scan, type Finding } from '#lib/pdf';
   import { findClues, visibleClues, type Clue } from '#lib/identity';
+  import { PROFILES, type Profile } from '#lib/profiles';
   import { findText, type PageText } from '#lib/find';
   import { pendingIds, setStatus, type Status } from '#lib/review';
 
@@ -19,6 +20,7 @@
   let message = $state('');
   let busy = $state(false);
   let page = $state(1);
+  let profile = $state<Profile>('general');
   let zoom = $state(100);
   let active = $state<number>();
   let preview = $state(false);
@@ -58,7 +60,7 @@
     drawing = false;
     return work('Reading on this device…', async () => {
       const data = await source();
-      ({ pages, findings, warnings, texts } = await scan(data));
+      ({ pages, findings, warnings, texts } = await scan(data, profile));
       active = findings[0]?.id;
       bytes = data;
     });
@@ -136,6 +138,11 @@
     <section class="panel start">
       <h1>Share documents, not your private information.</h1>
       <p>Your file stays on this device. You decide what gets removed.</p>
+      <label>What are you opening?
+        <select bind:value={profile} disabled={busy}>
+          {#each Object.entries(PROFILES) as [value, label]}<option {value}>{label}</option>{/each}
+        </select>
+      </label>
       <label>Open a PDF
         <input type="file" accept="application/pdf" disabled={busy}
           onchange={(e) => { const file = e.currentTarget.files?.[0]; if (file) load(async () => new Uint8Array(await file.arrayBuffer())); }} />
