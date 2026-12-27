@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PrivateDrop spike 1: word boxes</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: system-ui, sans-serif; margin: 1rem; }
+      canvas { display: block; max-width: 100%; height: auto; margin-block: 1rem; border: 1px solid; }
+    </style>
+  </head>
+  <body>
+    <h1>Word box test</h1>
+    <p>Use only made-up PDFs. Files stay in this browser tab.</p>
+    <label>Check your own test PDF <input id="file" type="file" accept="application/pdf" /></label>
+    <button id="fixture">Run built-in test</button>
+    <p id="result" role="status"></p>
+    <div id="pages"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
