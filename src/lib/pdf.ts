@@ -12,7 +12,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const DPI = 200;
 const MAX_SIDE = 4000;
 
-export interface Finding extends Omit<Match, 'kind'> { kind: Match['kind'] | 'manual' | 'custom'; id: number; page: number; quads: number[][][]; status: 'pending' | 'redact' | 'keep' }
+export interface Finding extends Omit<Match, 'kind'> { kind: Match['kind'] | 'manual' | 'custom' | 'clue'; id: number; page: number; quads: number[][][]; status: 'pending' | 'redact' | 'keep' }
 
 const open = (bytes: Uint8Array) =>
   pdfjs.getDocument({

@@ -1,8 +1,10 @@
 <script lang="ts">
   import '../app.css';
+  import ClueMap from '#lib/components/ClueMap.svelte';
   import FindingsPanel from '#lib/components/FindingsPanel.svelte';
   import PageView from '#lib/components/PageView.svelte';
   import { check, exportPdf, sample, scan, type Finding } from '#lib/pdf';
+  import { findClues, visibleClues, type Clue } from '#lib/identity';
   import { findText, type PageText } from '#lib/find';
   import { pendingIds, setStatus, type Status } from '#lib/review';
 
@@ -22,6 +24,7 @@
   let preview = $state(false);
   let understood = $state(false);
   let drawing = $state(false);
+  const clues = $derived(visibleClues(findClues(texts), findings));
   const pending = $derived(pendingIds(findings).length);
   const failed = $derived(results.some((r) => r.state === 'Failed'));
 
@@ -89,6 +92,13 @@
     return added.length;
   }
 
+  function hide({ page, start, end, value, quads }: Clue) {
+    const id = Math.max(-1, ...findings.map((f) => f.id)) + 1;
+    history = [...history, findings];
+    findings = [...findings, { id, kind: 'clue', page, start, end, value, quads, status: 'redact' }];
+    discard();
+  }
+
   function undo() {
     findings = history[history.length - 1];
     history = history.slice(0, -1);
@@ -131,7 +141,7 @@
           onchange={(e) => { const file = e.currentTarget.files?.[0]; if (file) load(async () => new Uint8Array(await file.arrayBuffer())); }} />
       </label>
       <button class="action" disabled={busy} onclick={() => load(sample)}>Try a made-up sample</button>
-      <p><small>Finds only emails, phone and card numbers in selectable text.</small></p>
+      <p><small>Suggests details found in selectable text. It will miss some, so read every page.</small></p>
       <p role="status">{message}</p>
     </section>
   {:else}
@@ -158,6 +168,8 @@
         {/if}
       </section>
     {/if}
+
+    <ClueMap {clues} onhide={hide} />
 
     <div class="layout">
       <nav class="panel thumbs" aria-label="Pages">

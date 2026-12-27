@@ -13,7 +13,7 @@ export function summary(list: Decidable[]): string[] {
   const counts = new Map<string, number>();
   for (const f of list) counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1);
   return [...counts].map(([kind, n]) => {
-    const names: Record<string, [string, string]> = { manual: ['drawn box', 'drawn boxes'], person: ['name', 'names'], custom: ['word match', 'word matches'], url: ['URL', 'URLs'], id: ['ID number', 'ID numbers'] };
+    const names: Record<string, [string, string]> = { manual: ['drawn box', 'drawn boxes'], person: ['name', 'names'], custom: ['word match', 'word matches'], clue: ['hidden clue', 'hidden clues'], url: ['URL', 'URLs'], id: ['ID number', 'ID numbers'] };
     const [one, many] = names[kind] ?? [kind, `${kind}s`];
     return `${n} ${n === 1 ? one : many}`;
   });

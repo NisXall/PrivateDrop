@@ -21,7 +21,7 @@
     answer = n ? `Added ${n}. Check each one.` : 'No new matches in selectable text.';
     query = '';
   }
-  const reasons = { person: 'Follows a "Name:" label.', custom: 'Matches words you typed.', manual: 'You drew this box.', url: 'Looks like a web address.', date: 'A date that exists on the calendar.', id: 'A number next to an ID label.', email: 'Looks like an email address.', phone: 'Looks like a phone number.', card: 'Passes the card number checksum.' };
+  const reasons = { organisation: 'Looks like a school or college.', place: 'Part of a location or address.', clue: 'You hid this identity clue.', person: 'Looks like a name: a label, the first line or your email.', custom: 'Matches words you typed.', manual: 'You drew this box.', url: 'Looks like a web address.', date: 'A date that exists on the calendar.', id: 'A number next to an ID label.', email: 'Looks like an email address.', phone: 'Looks like a phone number.', card: 'Passes the card number checksum.' };
 </script>
 
 <aside class="panel" aria-label="Findings">
@@ -46,7 +46,7 @@
         <small>{f.kind} · page {f.page} · {f.status}</small>
         <strong>{f.value || 'Custom area'}</strong>
       </button>
-      <small>{reasons[f.kind]}{f.kind === 'manual' || f.kind === 'custom' ? '' : ' Found by a rule.'}</small>
+      <small>{reasons[f.kind]}{f.kind === 'manual' || f.kind === 'custom' || f.kind === 'clue' ? '' : ' Found by a rule.'}</small>
       <div class="row">
         <button aria-pressed={f.status === 'redact'} onclick={() => ondecide([f.id], 'redact')}>Redact</button>
         <button aria-pressed={f.status === 'keep'} onclick={() => ondecide([f.id], 'keep')}>Keep</button>
