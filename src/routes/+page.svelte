@@ -1,13 +1,23 @@
 <script lang="ts">
   import '../app.css';
+  import Header from '#lib/components/Header.svelte';
   import ClueMap from '#lib/components/ClueMap.svelte';
   import FindingsPanel from '#lib/components/FindingsPanel.svelte';
   import PageView from '#lib/components/PageView.svelte';
-  import { check, exportPdf, sample, scan, type Finding } from '#lib/pdf';
-  import { findClues, visibleClues, type Clue } from '#lib/identity';
-  import { PROFILES, type Profile } from '#lib/profiles';
-  import { findText, type PageText } from '#lib/find';
-  import { pendingIds, setStatus, type Status } from '#lib/review';
+  import { check, checkBoxes, checkOcr } from '#lib/check/checks';
+  import Results from '#lib/components/Results.svelte';
+  import StartScreen from '#lib/components/StartScreen.svelte';
+  import { exportPdf } from '#lib/export/pdf';
+  import { report } from '#lib/export/report';
+  import { textCopy } from '#lib/export/text';
+  import { imageToPdf, isImage } from '#lib/ingest/image';
+  import { scan } from '#lib/ingest/scan';
+  import { sample } from '#lib/sample';
+  import type { Finding } from '#lib/types';
+  import { findClues, visibleClues, type Clue } from '#lib/identity/clues';
+  import type { Profile } from '#lib/detect/profiles/index';
+  import { findText, type PageText } from '#lib/detect/find';
+  import { append, pendingIds, setStatus, type Status } from '#lib/review/actions';
 
   let bytes = $state.raw<Uint8Array>();
   let pages = $state(0);
@@ -44,9 +54,12 @@
       await job();
       message = '';
     } catch (error) {
+      if (import.meta.env.DEV) console.error(error);
       // Only our own messages are shown, so document content cannot leak into them.
       const own = error instanceof Error && error.message.startsWith('The file');
-      message = own ? (error as Error).message : 'That did not work. Use an undamaged PDF without a password.';
+      message = own
+        ? (error as Error).message
+        : 'That did not work. Use an undamaged PDF, PNG or JPEG without a password.';
     }
     busy = false;
   }
@@ -59,46 +72,53 @@
     preview = false;
     drawing = false;
     return work('Reading on this device…', async () => {
-      const data = await source();
-      ({ pages, findings, warnings, texts } = await scan(data, profile));
+      const raw = await source();
+      const picture = isImage(raw);
+      const data = picture ? await imageToPdf(raw) : raw;
+      ({ pages, findings, warnings, texts } = await scan(data, profile, picture));
       active = findings[0]?.id;
       bytes = data;
     });
   }
 
   function decide(ids: number[], status: Status) {
+    change(setStatus(findings, ids, status));
+  }
+
+  /** Every change goes through here, so undo and re-export always work. */
+  function change(next: Finding[]) {
     history = [...history, findings];
-    findings = setStatus(findings, ids, status);
+    findings = next;
     discard();
   }
 
   function addBox(quad: number[][]) {
-    const id = Math.max(-1, ...findings.map((f) => f.id)) + 1;
-    history = [...history, findings];
-    // A box the person draws is already a decision, so it starts as redact.
-    findings = [...findings, { id, page, kind: 'manual', value: '', start: 0, end: 0, quads: [quad], status: 'redact' }];
-    active = id;
+    change(
+      append(findings, [
+        { page, kind: 'manual', value: '', start: 0, end: 0, quads: [quad], status: 'redact' },
+      ]),
+    );
+    active = findings[findings.length - 1].id;
     drawing = false;
-    discard();
   }
 
   function find(query: string) {
-    let id = Math.max(-1, ...findings.map((f) => f.id));
-    const added: Finding[] = findText(texts, query, findings).map((hit) => ({ ...hit, id: ++id, kind: 'custom', status: 'pending' }));
-    if (added.length) {
-      history = [...history, findings];
-      findings = [...findings, ...added];
-      pick(added[0].id);
-      discard();
+    const hits = findText(texts, query, findings);
+    if (hits.length) {
+      const before = findings.length;
+      change(
+        append(
+          findings,
+          hits.map((h) => ({ ...h, kind: 'custom' as const, status: 'pending' as const })),
+        ),
+      );
+      pick(findings[before].id);
     }
-    return added.length;
+    return hits.length;
   }
 
   function hide({ page, start, end, value, quads }: Clue) {
-    const id = Math.max(-1, ...findings.map((f) => f.id)) + 1;
-    history = [...history, findings];
-    findings = [...findings, { id, kind: 'clue', page, start, end, value, quads, status: 'redact' }];
-    discard();
+    change(append(findings, [{ kind: 'clue', page, start, end, value, quads, status: 'redact' }]));
   }
 
   function undo() {
@@ -112,75 +132,105 @@
     page = findings.find((f) => f.id === id)!.page;
   }
 
+  async function ocrResult(out: Uint8Array, marks: Parameters<typeof checkOcr>[1]) {
+    const name = 'OCR search';
+    try {
+      const kept = findings.filter((f) => f.status === 'keep').map((f) => f.value);
+      const { failed, searched, skipped } = await checkOcr(out, marks, kept);
+      const note = skipped ? ` (${skipped} short, drawn or kept items skipped)` : '';
+      if (!searched) return { name: name + note, state: 'Not run' as const };
+      return { name: name + note, state: failed ? ('Failed' as const) : ('Passed' as const) };
+    } catch {
+      return { name: `${name} (OCR could not start)`, state: 'Not run' as const };
+    }
+  }
+
   const save = () =>
     work('Building and checking…', async () => {
       discard();
-      const out = await exportPdf(bytes!, pages, findings);
+      const { bytes: out, marks } = await exportPdf(bytes!, pages, findings);
       const run = await check(out);
+      const state = (passed: boolean) => (passed ? ('Passed' as const) : ('Failed' as const));
       results = [
-        ...run.map((c) => ({ name: c.name, state: c.passed ? ('Passed' as const) : ('Failed' as const) })),
-        { name: 'Black boxes solid (not built yet)', state: 'Not run' },
-        { name: 'OCR search (not built yet)', state: 'Not run' },
+        ...run.map((c) => ({ name: c.name, state: state(c.passed) })),
+        {
+          name: 'Black boxes solid',
+          state: marks.length ? state(await checkBoxes(out, marks)) : ('Not run' as const),
+        },
+        await ocrResult(out, marks),
       ];
-      if (run.every((c) => c.passed)) link = URL.createObjectURL(new Blob([out.slice()], { type: 'application/pdf' }));
+      if (results.every((r) => r.state !== 'Failed')) {
+        link = URL.createObjectURL(new Blob([out.slice()], { type: 'application/pdf' }));
+      }
     });
 </script>
 
 <svelte:head><title>PrivateDrop: redact a PDF on your device</title></svelte:head>
 
-<header>
-  <strong>PrivateDrop</strong>
-  <span>On-device only · early demo</span>
-</header>
+<Header step={!bytes ? 0 : results.length ? 2 : 1} />
 
 <main>
   {#if !bytes}
-    <section class="panel start">
-      <h1>Share documents, not your private information.</h1>
-      <p>Your file stays on this device. You decide what gets removed.</p>
-      <label>What are you opening?
-        <select bind:value={profile} disabled={busy}>
-          {#each Object.entries(PROFILES) as [value, label]}<option {value}>{label}</option>{/each}
-        </select>
-      </label>
-      <label>Open a PDF
-        <input type="file" accept="application/pdf" disabled={busy}
-          onchange={(e) => { const file = e.currentTarget.files?.[0]; if (file) load(async () => new Uint8Array(await file.arrayBuffer())); }} />
-      </label>
-      <button class="action" disabled={busy} onclick={() => load(sample)}>Try a made-up sample</button>
-      <p><small>Suggests details found in selectable text. It will miss some, so read every page.</small></p>
-      <p role="status">{message}</p>
-    </section>
+    <StartScreen bind:profile {busy} {message} onload={load} onsample={() => load(sample)} />
   {:else}
     <div class="bar">
-      <button onclick={() => { discard(); bytes = undefined; }}>New document</button>
+      <button
+        onclick={() => {
+          discard();
+          bytes = undefined;
+        }}
+      >
+        New document
+      </button>
       <button disabled={!history.length || busy} onclick={undo}>Undo</button>
-      <button aria-pressed={drawing} disabled={busy} onclick={() => { drawing = !drawing; preview = false; }}>Draw box</button>
-      <button aria-pressed={preview} onclick={() => { preview = !preview; drawing = false; }}>Preview redactions</button>
+      <button
+        aria-pressed={drawing}
+        disabled={busy}
+        onclick={() => {
+          drawing = !drawing;
+          preview = false;
+        }}
+      >
+        Draw box
+      </button>
+      <button
+        aria-pressed={preview}
+        onclick={() => {
+          preview = !preview;
+          drawing = false;
+        }}
+      >
+        Preview redactions
+      </button>
       <button aria-label="Zoom out" onclick={() => (zoom = Math.max(60, zoom - 10))}>−</button>
       <span>{zoom}%</span>
       <button aria-label="Zoom in" onclick={() => (zoom = Math.min(170, zoom + 10))}>+</button>
       <button class="action" disabled={busy || pending > 0} onclick={save}>Export and check</button>
       <span role="status">{message || (pending ? `${pending} left to decide` : '')}</span>
     </div>
-    {#each warnings as warning}<p class="panel"><strong>{warning}</strong></p>{/each}
+    {#each warnings as warning (warning)}<p class="panel"><strong>{warning}</strong></p>{/each}
 
     {#if results.length}
-      <section class="panel">
-        <h2>{failed ? 'A check failed' : 'Some checks were not run'}</h2>
-        <ul>{#each results as r}<li><strong>{r.state}</strong>: {r.name}</li>{/each}</ul>
-        {#if link}
-          <label><input type="checkbox" bind:checked={understood} /> I understand that two checks were not run.</label>
-          {#if understood}<p><a class="action" href={link} download="redacted.pdf">Download redacted.pdf</a></p>{/if}
-        {/if}
-      </section>
+      <Results
+        {results}
+        {failed}
+        {link}
+        report={report(pages, findings, warnings, results)}
+        text={textCopy(texts, findings)}
+        bind:understood
+      />
     {/if}
 
+    {#if drawing}
+      <p role="status">
+        A drawn box covers only the area you drag. It is not checked, so look at it yourself.
+      </p>
+    {/if}
     <ClueMap {clues} onhide={hide} />
 
     <div class="layout">
       <nav class="panel thumbs" aria-label="Pages">
-        {#each { length: pages } as _, i}
+        {#each Array.from({ length: pages }, (_, i) => i) as i (i)}
           <button aria-current={page === i + 1 ? 'page' : undefined} onclick={() => (page = i + 1)}>
             <PageView {bytes} page={i + 1} />
             Page {i + 1} · {findings.filter((f) => f.page === i + 1).length} found
@@ -188,26 +238,78 @@
         {/each}
       </nav>
       <section class="viewer" aria-label="Document">
-        <div style="width: {zoom}%"><PageView {bytes} {page} {findings} {active} black={preview} onpick={pick} {drawing} ondraw={addBox} /></div>
+        <div style="width: {zoom}%">
+          <PageView
+            {bytes}
+            {page}
+            {findings}
+            {active}
+            black={preview}
+            onpick={pick}
+            {drawing}
+            ondraw={addBox}
+          />
+        </div>
       </section>
       <FindingsPanel {findings} {active} onpick={pick} ondecide={decide} onfind={find} />
     </div>
   {/if}
 </main>
 
+<footer>Your document never leaves this device.</footer>
+
 <style>
-  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; padding: 0.8rem 1.2rem; background: white; border-bottom: 1px solid var(--line); }
-  main { padding: 1rem; display: grid; gap: 0.8rem; }
-  .start { max-width: 36rem; margin: 2rem auto; display: grid; gap: 1rem; text-align: center; justify-items: center; }
-  .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .layout { display: grid; gap: 0.8rem; grid-template-columns: 10rem minmax(0, 1fr) 21rem; align-items: start; }
-  .thumbs { display: grid; gap: 0.6rem; max-height: 75vh; overflow: auto; }
-  .thumbs button { padding: 0.4rem; }
-  .thumbs button[aria-current] { border: 2px solid var(--mint); }
-  .viewer { overflow: auto; max-height: 80vh; background: #e9eef5; border-radius: 12px; padding: 1rem; }
-  .viewer > div { margin: auto; }
+  footer {
+    padding: 1rem 1.2rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  main {
+    padding: 1rem;
+    display: grid;
+    gap: 0.8rem;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .layout {
+    display: grid;
+    gap: 0.8rem;
+    grid-template-columns: 10rem minmax(0, 1fr) 21rem;
+    align-items: start;
+  }
+  .thumbs {
+    display: grid;
+    gap: 0.6rem;
+    max-height: 75vh;
+    overflow: auto;
+  }
+  .thumbs button {
+    padding: 0.4rem;
+  }
+  .thumbs button[aria-current] {
+    border: 2px solid var(--mint);
+  }
+  .viewer {
+    overflow: auto;
+    max-height: 80vh;
+    background: #e9eef5;
+    border-radius: 12px;
+    padding: 1rem;
+  }
+  .viewer > div {
+    margin: auto;
+  }
   @media (max-width: 60rem) {
-    .layout { grid-template-columns: minmax(0, 1fr); }
-    .thumbs { grid-auto-flow: column; grid-auto-columns: 7rem; }
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .thumbs {
+      grid-auto-flow: column;
+      grid-auto-columns: 7rem;
+    }
   }
 </style>

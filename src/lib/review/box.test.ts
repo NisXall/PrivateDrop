@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nudge, rectBetween } from './box';
+import { nudge, rectBetween } from '#lib/review/box';
 
 const r = { x: 10, y: 10, w: 20, h: 5 };
 

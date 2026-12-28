@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detect, luhn } from './rules';
+import { detect, luhn } from '#lib/detect/rules';
 
 const found = (s: string) => detect(s).map((m) => [m.kind, m.value]);
 
@@ -20,11 +20,20 @@ describe('rules', () => {
   });
   it('finds web addresses without the closing full stop', () => {
     expect(found('See https://example.test/a, www.example.org and linkedin.com/in/asha.')).toEqual([
-      ['url', 'https://example.test/a'], ['url', 'www.example.org'], ['url', 'linkedin.com/in/asha'],
+      ['url', 'https://example.test/a'],
+      ['url', 'www.example.org'],
+      ['url', 'linkedin.com/in/asha'],
     ]);
   });
   it('finds dates in common formats', () => {
-    for (const d of ['2004-03-12', '12/03/2004', '03/25/2004', '12 March 2004', '1st Aug, 2004', 'March 12, 2004'])
+    for (const d of [
+      '2004-03-12',
+      '12/03/2004',
+      '03/25/2004',
+      '12 March 2004',
+      '1st Aug, 2004',
+      'March 12, 2004',
+    ])
       expect(found(`Born ${d}.`)).toEqual([['date', d]]);
   });
   it('rejects days that do not exist', () => {

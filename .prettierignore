@@ -1,0 +1,9 @@
+node_modules
+build
+.svelte-kit
+coverage
+static
+package-lock.json
+spikes
+prompts
+*.md

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { corners, shortfall, splitRun } from './words';
+import { corners, shortfall, splitRun } from '#lib/ingest/words';
 
 const mono = (s: string) => s.length; // every character equally wide
 const run = { str: 'ab  cde', transform: [10, 0, 0, 10, 100, 50], width: 70 };

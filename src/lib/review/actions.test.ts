@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pendingIds, setStatus, summary, type Decidable } from './review';
+import { pendingIds, setStatus, summary, type Decidable } from '#lib/review/actions';
 
 const list: Decidable[] = [
   { id: 0, kind: 'email', status: 'pending' },

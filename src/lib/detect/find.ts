@@ -3,7 +3,12 @@ export interface PageText {
   text: string;
   words: { start: number; end: number; quad: number[][] }[];
 }
-interface Taken { page: number; start: number; end: number; kind: string }
+interface Taken {
+  page: number;
+  start: number;
+  end: number;
+  kind: string;
+}
 
 export const covering = (words: PageText['words'], start: number, end: number) =>
   words.filter((w) => w.start < end && w.end > start).map((w) => w.quad);
@@ -22,6 +27,11 @@ export function findText(pages: PageText[], query: string, taken: Taken[]) {
       start: m.index,
       end: m.index + m[0].length,
       quads: covering(words, m.index, m.index + m[0].length),
-    })).filter((hit) => !taken.some((t) => t.kind !== 'manual' && t.page === hit.page && hit.start < t.end && hit.end > t.start)),
+    })).filter(
+      (hit) =>
+        !taken.some(
+          (t) => t.kind !== 'manual' && t.page === hit.page && hit.start < t.end && hit.end > t.start,
+        ),
+    ),
   );
 }

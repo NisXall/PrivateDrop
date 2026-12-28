@@ -1,5 +1,10 @@
 /** A box on a page, in percent of the page's width and height. */
-export interface Rect { x: number; y: number; w: number; h: number }
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 
