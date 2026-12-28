@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { pdfName } from '#lib/export/filename';
+
   interface Props {
     results: { name: string; state: 'Passed' | 'Failed' | 'Not run' }[];
     failed: boolean;
@@ -9,6 +11,8 @@
   }
   let { results, failed, link, understood = $bindable(), report, text }: Props = $props();
   let showText = $state(false);
+  // Starts neutral: the original file name often holds the owner's name.
+  let name = $state('redacted');
   const allPassed = $derived(results.every((r) => r.state === 'Passed'));
   // With something not run, the person has to say they know before downloading.
   const ready = $derived(!!link && (allPassed || understood));
@@ -32,11 +36,20 @@
       <input type="checkbox" bind:checked={understood} /> I understand that some checks were not run.
     </label>
   {/if}
+  {#if ready}
+    <p>
+      <label>
+        File name
+        <input bind:value={name} autocomplete="off" spellcheck="false" maxlength="100" />
+      </label>
+      <small>Saves as {pdfName(name)}. Leave private details out of the name.</small>
+    </p>
+  {/if}
   <div class="actions">
     {#if ready}
       <!-- A blob link to the new file, not a page of the app. -->
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-      <a class="action" href={link} download="redacted.pdf">Download redacted.pdf</a>
+      <a class="action" href={link} download={pdfName(name)}>Download PDF</a>
       <button aria-expanded={showText} onclick={() => (showText = !showText)}>Plain-text copy</button>
     {/if}
     <!-- A file made on this device, not a page of the app. -->
@@ -56,6 +69,13 @@
 </section>
 
 <style>
+  input {
+    min-height: 2.75rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0 0.6rem;
+    font: inherit;
+  }
   .badge {
     display: inline-block;
     padding: 0.1rem 0.5rem;
