@@ -1,0 +1,10 @@
+{
+  "name": "PrivateDrop",
+  "short_name": "PrivateDrop",
+  "description": "Redact private details from documents on your own device.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F7F9FC",
+  "theme_color": "#111C2D",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

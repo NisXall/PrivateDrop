@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [
     sveltekit({
       adapter: adapter(),
+      // GitHub Pages serves the app from a folder named after the repository.
+      paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` },
       // The browser refuses anything from another site. Written into the page at build time.
       csp: {
         mode: 'hash',
@@ -18,6 +20,7 @@ export default defineConfig({
           'img-src': ['self', 'data:', 'blob:'],
           'font-src': ['self', 'data:'],
           'connect-src': ['self'],
+          'manifest-src': ['self'],
           'base-uri': ['self'],
           'form-action': ['none'],
         },
