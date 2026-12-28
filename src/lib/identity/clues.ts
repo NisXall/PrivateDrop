@@ -1,6 +1,6 @@
 import { coveredBy, type Box } from '#lib/ingest/geometry';
 import { covering, type PageText } from '#lib/detect/find';
-import { INSTITUTION, LOCATION } from '#lib/detect/patterns';
+import { EMPLOYERS, INSTITUTION, LOCATION } from '#lib/detect/patterns';
 
 export type Category = 'institution' | 'employer' | 'study year' | 'birth' | 'town' | 'job title';
 export interface Clue {
@@ -43,6 +43,7 @@ const PATTERNS: [Category, RegExp][] = [
     'job title',
     /\b(?:intern|developer|engineer|teacher|nurse|manager|designer|analyst|captain|president|secretary|accountant|officer)\b/dgi,
   ],
+  ...EMPLOYERS.map((source): [Category, RegExp] => ['employer', new RegExp(source, 'dgmu')]),
 ];
 
 export function findClues(pages: PageText[]): Clue[] {

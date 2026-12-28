@@ -33,4 +33,11 @@ describe('hints', () => {
   it('does not treat a document title as a name', () => {
     expect(got('Bank Statement\nTotal')).toEqual([]);
   });
+  it('finds a company written beside a job title', () => {
+    expect(got('work\nAcme | Technology Intern\nSoftware Engineer at Sample Labs')).toEqual([
+      ['organisation', 'Acme'],
+      ['organisation', 'Sample Labs'],
+    ]);
+    expect(got('work\nSpace Game | React, Node.js\nSoftware Engineer - Intern')).toEqual([]);
+  });
 });

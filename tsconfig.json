@@ -1,6 +1,6 @@
 {
   "extends": "$app/tsconfig",
-  "compilerOptions": { "strict": true, "types": ["node"] },
+  "compilerOptions": { "strict": true, "types": ["node", "$app/types"] },
   "exclude": ["src/service-worker"],
   "include": ["src", "vite.config.ts"]
 }

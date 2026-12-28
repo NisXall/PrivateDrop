@@ -22,7 +22,7 @@
     query = '';
   }
   const reasons = {
-    organisation: 'Looks like a school or college.',
+    organisation: 'Looks like a school, college or employer.',
     place: 'Part of a location or address.',
     clue: 'You hid this identity clue.',
     person: 'Looks like a name: a label, the first line or your email.',

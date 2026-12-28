@@ -1,5 +1,5 @@
 import { findText, type PageText } from '#lib/detect/find';
-import { CAP, INSTITUTION, LOCATION } from '#lib/detect/patterns';
+import { CAP, EMPLOYERS, INSTITUTION, LOCATION } from '#lib/detect/patterns';
 
 export type HintKind = 'person' | 'organisation' | 'place';
 export interface Hint {
@@ -34,11 +34,11 @@ export function findHints(pages: PageText[], existing: Taken[], useHeading = tru
     findText(pages, words, taken).forEach((hit) => add(kind, hit));
   const matches = (kind: HintKind, source: string) =>
     pages.forEach((_, i) => {
-      for (const m of pages[i].text.matchAll(new RegExp(source, 'gu'))) {
-        const start = m.index;
-        const end = start + m[0].length;
+      for (const m of pages[i].text.matchAll(new RegExp(source, 'dgmu'))) {
+        // A group named "v" marks the private part of a longer match.
+        const [start, end] = m.indices!.groups?.v ?? m.indices![0]!;
         const quads = pages[i].words.filter((w) => w.start < end && w.end > start).map((w) => w.quad);
-        add(kind, { value: m[0], page: i + 1, start, end, quads });
+        add(kind, { value: pages[i].text.slice(start, end), page: i + 1, start, end, quads });
         if (m.groups?.city) everywhere('place', m.groups.city);
       }
     });
@@ -58,5 +58,6 @@ export function findHints(pages: PageText[], existing: Taken[], useHeading = tru
   }
   matches('organisation', INSTITUTION);
   matches('place', LOCATION);
+  EMPLOYERS.forEach((source) => matches('organisation', source));
   return hints;
 }
