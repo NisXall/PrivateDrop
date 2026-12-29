@@ -1,6 +1,6 @@
 import { check, checkBoxes, checkOcr } from '#lib/check/checks';
 import { findText, type PageText } from '#lib/detect/find';
-import type { Profile } from '#lib/detect/profiles/index';
+import { PROFILES, type Profile } from '#lib/detect/profiles/index';
 import { exportPdf, type Mark } from '#lib/export/pdf';
 import { findClues, visibleClues, type Clue } from '#lib/identity/clues';
 import { imageToPdf, isImage } from '#lib/ingest/image';
@@ -31,6 +31,36 @@ export class Session {
   understood = $state(false);
   drawing = $state(false);
 
+  settings = $state(false);
+  reading = $state.raw<{ page: number; total: number }>();
+  private run = 0;
+
+  constructor() {
+    // Only a preference is stored, never anything from a document.
+    try {
+      const saved = localStorage.getItem('privatedrop-profile');
+      if (saved && saved in PROFILES) this.profile = saved as Profile;
+    } catch {
+      // Storage can be blocked; the default then applies.
+    }
+  }
+
+  choose(profile: Profile) {
+    this.profile = profile;
+    try {
+      localStorage.setItem('privatedrop-profile', profile);
+    } catch {
+      // The choice still applies until the page is closed.
+    }
+  }
+
+  cancel() {
+    this.run++;
+    this.reading = undefined;
+    this.busy = false;
+    this.message = 'Reading cancelled.';
+  }
+
   clues = $derived(visibleClues(findClues(this.texts), this.findings));
   pending = $derived(pendingIds(this.findings).length);
   failed = $derived(this.results.some((r) => r.state === 'Failed'));
@@ -49,30 +79,48 @@ export class Session {
       await job();
       this.message = '';
     } catch (error) {
-      if (import.meta.env.DEV) console.error(error);
-      // Only our own messages are shown, so document content cannot leak into them.
-      this.message =
-        error instanceof Error && error.message.startsWith('The file')
-          ? error.message
-          : 'That did not work. Use an undamaged PDF, PNG or JPEG without a password.';
+      this.fail(error);
     }
     this.busy = false;
   }
 
-  load(source: () => Promise<Uint8Array>) {
+  async load(source: () => Promise<Uint8Array>) {
     this.close();
-    return this.work('Reading on this device…', async () => {
+    const run = ++this.run;
+    const current = () => run === this.run;
+    this.busy = true;
+    this.message = '';
+    this.reading = { page: 1, total: 0 };
+    try {
       const raw = await source();
       const picture = isImage(raw);
       const data = picture ? await imageToPdf(raw) : raw;
-      const read = await scan(data, this.profile, picture);
+      const read = await scan(data, this.profile, picture, (page, total) => {
+        if (!current()) throw new Error('Cancelled');
+        this.reading = { page, total };
+      });
+      if (!current()) return;
       this.pages = read.pages;
       this.findings = read.findings;
       this.warnings = read.warnings;
       this.texts = read.texts;
       this.active = read.findings[0]?.id;
       this.bytes = data;
-    });
+    } catch (error) {
+      if (!current()) return;
+      this.fail(error);
+    }
+    this.reading = undefined;
+    this.busy = false;
+  }
+
+  private fail(error: unknown) {
+    if (import.meta.env.DEV) console.error(error);
+    // Only our own messages are shown, so document content cannot leak into them.
+    this.message =
+      error instanceof Error && error.message.startsWith('The file')
+        ? error.message
+        : 'That did not work. Use an undamaged PDF, PNG or JPEG without a password.';
   }
 
   close() {

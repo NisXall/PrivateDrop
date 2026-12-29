@@ -10,7 +10,12 @@ import type { Finding } from '#lib/types';
 const MAX_PAGES = 20;
 const MAX_BYTES = 20 * 1024 * 1024;
 
-export async function scan(bytes: Uint8Array, profile: Profile = 'general', picture = false) {
+export async function scan(
+  bytes: Uint8Array,
+  profile: Profile = 'general',
+  picture = false,
+  onPage?: (page: number, total: number) => void,
+) {
   if (bytes.length > MAX_BYTES) throw new Error('The file is over 20 MB.');
   const task = open(bytes);
   try {
@@ -21,6 +26,8 @@ export async function scan(bytes: Uint8Array, profile: Profile = 'general', pict
     const texts: PageText[] = [];
     const ruler = document.createElement('canvas').getContext('2d')!;
     for (let n = 1; n <= doc.numPages; n++) {
+      // Throws if the person has cancelled.
+      onPage?.(n, doc.numPages);
       const page = await doc.getPage(n);
       await render(page, 1); // loads the fonts used for measuring
       const content = await page.getTextContent();

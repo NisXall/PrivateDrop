@@ -1,6 +1,6 @@
 <script lang="ts">
-  let { step }: { step: number } = $props();
-  const steps = ['Start', 'Review', 'Export'];
+  let { step, onsettings }: { step: number; onsettings: () => void } = $props();
+  const steps = ['Start', 'Reading', 'Review', 'Export'];
 </script>
 
 <header>
@@ -16,7 +16,10 @@
       <li aria-current={step === i ? 'step' : undefined}>{i + 1}. {name}</li>
     {/each}
   </ol>
-  <span>On-device only</span>
+  <div class="right">
+    <span>On-device only</span>
+    <button onclick={onsettings}>Settings</button>
+  </div>
 </header>
 
 <style>
@@ -43,6 +46,11 @@
     background: var(--mint);
     border-radius: 8px;
     padding: 3px;
+  }
+  .right {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
   }
   ol {
     display: flex;
