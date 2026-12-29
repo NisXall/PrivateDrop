@@ -15,33 +15,35 @@
 
 <svelte:head><title>PrivateDrop: redact a PDF on your device</title></svelte:head>
 
-<Header
-  step={doc.reading ? 1 : !doc.bytes ? 0 : doc.results.length ? 3 : 2}
-  onsettings={() => (doc.settings = !doc.settings)}
-/>
+<div class="shell">
+  <Header
+    step={doc.reading ? 1 : !doc.bytes ? 0 : doc.results.length ? 3 : 2}
+    onsettings={() => (doc.settings = !doc.settings)}
+  />
 
-<main>
-  {#if doc.settings}
-    <SettingsScreen
-      profile={doc.profile}
-      onchoose={(profile) => doc.choose(profile)}
-      onback={() => (doc.settings = false)}
-    />
-  {:else if doc.reading}
-    <ReadingScreen page={doc.reading.page} total={doc.reading.total} oncancel={() => doc.cancel()} />
-  {:else if !doc.bytes}
-    <StartScreen
-      bind:profile={doc.profile}
-      busy={doc.busy}
-      message={doc.message}
-      onload={(source) => doc.load(source)}
-      onsample={() => doc.load(sample)}
-    />
-  {:else if doc.results.length}
-    <ExportScreen {doc} />
-  {:else}
-    <ReviewScreen {doc} />
-  {/if}
-</main>
+  <main>
+    {#if doc.settings}
+      <SettingsScreen
+        profile={doc.profile}
+        onchoose={(profile) => doc.choose(profile)}
+        onback={() => (doc.settings = false)}
+      />
+    {:else if doc.reading}
+      <ReadingScreen page={doc.reading.page} total={doc.reading.total} oncancel={() => doc.cancel()} />
+    {:else if !doc.bytes}
+      <StartScreen
+        bind:profile={doc.profile}
+        busy={doc.busy}
+        message={doc.message}
+        onload={(source) => doc.load(source)}
+        onsample={() => doc.load(sample)}
+      />
+    {:else if doc.results.length}
+      <ExportScreen {doc} />
+    {:else}
+      <ReviewScreen {doc} />
+    {/if}
+  </main>
 
-<Footer />
+  <Footer />
+</div>

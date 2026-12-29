@@ -8,105 +8,110 @@
   const go = (n: number) => (doc.page = Math.min(doc.pages, Math.max(1, n)));
 </script>
 
-<div class="top">
-  <div class="group">
-    <button aria-label="New document" title="New document" onclick={() => doc.close()}>←</button>
-    <div>
-      <h1>Review document</h1>
-      <small>{doc.pages} {doc.pages === 1 ? 'page' : 'pages'} · {doc.findings.length} findings</small>
+<div class="review">
+  <div class="top">
+    <div class="group">
+      <button aria-label="New document" title="New document" onclick={() => doc.close()}>←</button>
+      <div>
+        <h1>Review document</h1>
+        <small>{doc.pages} {doc.pages === 1 ? 'page' : 'pages'} · {doc.findings.length} findings</small>
+      </div>
+    </div>
+    <div class="group">
+      <span role="status">{doc.message || (doc.pending ? `${doc.pending} left to decide` : 'Ready')}</span>
+      <button
+        aria-pressed={doc.preview}
+        onclick={() => {
+          doc.preview = !doc.preview;
+          doc.drawing = false;
+        }}
+      >
+        Preview redactions
+      </button>
+      <button class="action" disabled={doc.busy || doc.pending > 0} onclick={() => doc.save()}>
+        Export and check
+      </button>
     </div>
   </div>
-  <div class="group">
-    <span role="status">{doc.message || (doc.pending ? `${doc.pending} left to decide` : 'Ready')}</span>
-    <button
-      aria-pressed={doc.preview}
-      onclick={() => {
-        doc.preview = !doc.preview;
-        doc.drawing = false;
-      }}
-    >
-      Preview redactions
-    </button>
-    <button class="action" disabled={doc.busy || doc.pending > 0} onclick={() => doc.save()}>
-      Export and check
-    </button>
-  </div>
-</div>
 
-<div class="layout">
-  <nav class="side" aria-label="Pages">
-    <h2>Pages</h2>
-    <div class="thumbs">
-      {#each Array.from({ length: doc.pages }, (_, i) => i + 1) as n (n)}
-        <button class="thumb" aria-current={doc.page === n ? 'page' : undefined} onclick={() => go(n)}>
-          <PageView bytes={doc.bytes!} page={n} />
-          <small>Page {n} · {doc.findings.filter((f) => f.page === n).length} found</small>
-        </button>
+  <div class="layout">
+    <nav class="side" aria-label="Pages">
+      <h2>Pages</h2>
+      <div class="thumbs">
+        {#each Array.from({ length: doc.pages }, (_, i) => i + 1) as n (n)}
+          <button class="thumb" aria-current={doc.page === n ? 'page' : undefined} onclick={() => go(n)}>
+            <PageView bytes={doc.bytes!} page={n} />
+            <small>Page {n} · {doc.findings.filter((f) => f.page === n).length} found</small>
+          </button>
+        {/each}
+      </div>
+      <div class="group zoom">
+        <button aria-label="Zoom out" onclick={() => (doc.zoom = Math.max(60, doc.zoom - 10))}>−</button>
+        <span>{doc.zoom}%</span>
+        <button aria-label="Zoom in" onclick={() => (doc.zoom = Math.min(170, doc.zoom + 10))}>+</button>
+      </div>
+    </nav>
+
+    <section class="middle" aria-label="Document">
+      <ClueMap clues={doc.clues} onhide={(clue) => doc.hide(clue)} />
+      {#each doc.warnings as warning (warning)}
+        <p class="warning">{warning}</p>
       {/each}
-    </div>
-    <div class="group zoom">
-      <button aria-label="Zoom out" onclick={() => (doc.zoom = Math.max(60, doc.zoom - 10))}>−</button>
-      <span>{doc.zoom}%</span>
-      <button aria-label="Zoom in" onclick={() => (doc.zoom = Math.min(170, doc.zoom + 10))}>+</button>
-    </div>
-  </nav>
+      <div class="tools">
+        <div class="group">
+          <button
+            aria-pressed={doc.drawing}
+            disabled={doc.busy}
+            onclick={() => {
+              doc.drawing = !doc.drawing;
+              doc.preview = false;
+            }}
+          >
+            Draw box
+          </button>
+          <button disabled={!doc.history.length || doc.busy} onclick={() => doc.undo()}>Undo</button>
+        </div>
+        <div class="group">
+          <button aria-label="Previous page" disabled={doc.page === 1} onclick={() => go(doc.page - 1)}>
+            ‹
+          </button>
+          <span>{doc.page} / {doc.pages}</span>
+          <button aria-label="Next page" disabled={doc.page === doc.pages} onclick={() => go(doc.page + 1)}>
+            ›
+          </button>
+          <button onclick={() => (doc.zoom = 100)}>Fit</button>
+        </div>
+      </div>
+      {#if doc.drawing}
+        <p class="warning">
+          A drawn box covers only what you drag. It is not checked, so look at it yourself.
+        </p>
+      {/if}
+      <div class="mat">
+        <!-- 100% fits the panel, up to a readable width. Zoom scales from there. -->
+        <div style="width: calc(min(100%, 52rem) * {doc.zoom / 100})">
+          <PageView
+            bytes={doc.bytes!}
+            page={doc.page}
+            findings={doc.findings}
+            active={doc.active}
+            black={doc.preview}
+            drawing={doc.drawing}
+            onpick={(id) => doc.pick(id)}
+            ondraw={(quad) => doc.addBox(quad)}
+          />
+        </div>
+      </div>
+    </section>
 
-  <section class="middle" aria-label="Document">
-    <ClueMap clues={doc.clues} onhide={(clue) => doc.hide(clue)} />
-    {#each doc.warnings as warning (warning)}
-      <p class="warning">{warning}</p>
-    {/each}
-    <div class="tools">
-      <div class="group">
-        <button
-          aria-pressed={doc.drawing}
-          disabled={doc.busy}
-          onclick={() => {
-            doc.drawing = !doc.drawing;
-            doc.preview = false;
-          }}
-        >
-          Draw box
-        </button>
-        <button disabled={!doc.history.length || doc.busy} onclick={() => doc.undo()}>Undo</button>
-      </div>
-      <div class="group">
-        <button aria-label="Previous page" disabled={doc.page === 1} onclick={() => go(doc.page - 1)}>
-          ‹
-        </button>
-        <span>{doc.page} / {doc.pages}</span>
-        <button aria-label="Next page" disabled={doc.page === doc.pages} onclick={() => go(doc.page + 1)}>
-          ›
-        </button>
-        <button onclick={() => (doc.zoom = 100)}>Fit</button>
-      </div>
-    </div>
-    {#if doc.drawing}
-      <p class="warning">A drawn box covers only what you drag. It is not checked, so look at it yourself.</p>
-    {/if}
-    <div class="mat">
-      <div style="width: {doc.zoom}%">
-        <PageView
-          bytes={doc.bytes!}
-          page={doc.page}
-          findings={doc.findings}
-          active={doc.active}
-          black={doc.preview}
-          drawing={doc.drawing}
-          onpick={(id) => doc.pick(id)}
-          ondraw={(quad) => doc.addBox(quad)}
-        />
-      </div>
-    </div>
-  </section>
-
-  <FindingsPanel
-    findings={doc.findings}
-    active={doc.active}
-    onpick={(id) => doc.pick(id)}
-    ondecide={(ids, status) => doc.decide(ids, status)}
-    onfind={(query) => doc.find(query)}
-  />
+    <FindingsPanel
+      findings={doc.findings}
+      active={doc.active}
+      onpick={(id) => doc.pick(id)}
+      ondecide={(ids, status) => doc.decide(ids, status)}
+      onfind={(query) => doc.find(query)}
+    />
+  </div>
 </div>
 
 <style>
@@ -127,6 +132,11 @@
     align-items: center;
     gap: 0.5rem;
   }
+  .review {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
   h1 {
     margin: 0;
     font-size: 1.25rem;
@@ -144,7 +154,8 @@
   .layout {
     display: grid;
     grid-template-columns: 11rem minmax(0, 1fr) 23rem;
-    height: max(36rem, calc(100dvh - 9rem));
+    flex: 1 1 0;
+    min-height: 30rem;
   }
   .side,
   .middle {
@@ -191,13 +202,12 @@
   }
   .mat > div {
     margin: auto;
-    max-width: 52rem;
   }
   @media (max-width: 60rem) {
     .layout {
       display: flex;
       flex-direction: column;
-      height: auto;
+      flex: none;
     }
     .thumbs {
       grid-auto-flow: column;

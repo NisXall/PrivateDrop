@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from '#lib/ui/Icon.svelte';
+
   import { PROFILES, type Profile } from '#lib/detect/profiles/index';
 
   interface Props {
@@ -39,9 +41,9 @@
     <h1>Remove private details before you share.</h1>
     <p>Open a document, choose what to hide and download a redacted copy. It all happens on your device.</p>
     <ul>
-      <li>Nothing is uploaded</li>
-      <li>You approve every change</li>
-      <li>The new file is checked before download</li>
+      <li><Icon name="lock" /> Nothing is uploaded</li>
+      <li><Icon name="check" /> You approve every change</li>
+      <li><Icon name="shield" /> The new file is checked before download</li>
     </ul>
   </section>
 
@@ -69,7 +71,10 @@
         }}
       />
     </div>
-    <button disabled={busy} onclick={onsample}>Try a made-up sample</button>
+    <div class="after">
+      <button disabled={busy} onclick={onsample}>Try a made-up sample</button>
+      <span class="badge"><Icon name="lock" size={15} /> Works offline after first load</span>
+    </div>
     <p><small>Suggestions can miss things, so read every page.</small></p>
     <p role="status">{message}</p>
   </section>
@@ -80,9 +85,9 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: 2.5rem;
-    width: 100%;
-    max-width: 66rem;
-    margin: 3rem auto;
+    width: min(66rem, 94%);
+    margin: auto;
+    padding: 1.5rem 0;
   }
   .intro {
     border-left: 2px solid var(--mint);
@@ -120,6 +125,37 @@
   .drop.over {
     border-color: var(--mint);
     background-color: #302919;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--ink);
+  }
+  li :global(svg) {
+    color: var(--good);
+  }
+  .after {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid #356248;
+    background: #18281e;
+    color: var(--good);
+    padding: 0.2rem 0.5rem;
+    font:
+      500 0.85rem 'IBM Plex Mono',
+      monospace;
   }
   select {
     background: var(--base);

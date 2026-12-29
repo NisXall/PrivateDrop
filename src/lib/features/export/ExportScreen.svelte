@@ -37,7 +37,7 @@
 
 <style>
   .export {
-    width: min(70rem, 94%);
+    width: min(66rem, 94%);
     margin: 1.5rem auto;
   }
   .columns {

@@ -26,7 +26,7 @@
     padding: 0.6rem 1rem;
     border-left: 2px solid var(--warn);
     background: #2a2316;
-    max-height: 11rem;
+    max-height: 8rem;
     overflow: auto;
   }
   strong {

@@ -84,11 +84,20 @@
 
 <style>
   .settings {
-    width: min(46rem, 92%);
+    width: min(66rem, 94%);
     margin: 1.5rem auto;
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    align-items: start;
     gap: 1rem;
     justify-items: start;
+  }
+  h1 {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .settings > button {
+    grid-column: 1 / -1;
   }
   section {
     justify-self: stretch;

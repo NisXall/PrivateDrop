@@ -75,12 +75,19 @@ button[aria-pressed='true'],
   padding: 1rem;
 }
 
-/* Keeps the footer at the bottom on short screens. */
-body > div {
+/* Header and footer keep their size; the screen between them takes the rest. */
+.shell {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
 }
-footer {
-  margin-top: auto;
+
+/* One scale and one shell for every screen. */
+html {
+  font-size: 15px;
+}
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
