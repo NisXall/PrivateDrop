@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { asset } from '$app/paths';
+
   import Icon from '#lib/ui/Icon.svelte';
 
   let { step, onsettings }: { step: number; onsettings: () => void } = $props();
@@ -7,10 +9,7 @@
 
 <header>
   <strong>
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28">
-      <path d="M12 2 4 5v7c0 6 8 10 8 10s8-4 8-10V5z" />
-      <path d="m8.5 12 2.5 2.5 4.5-5" />
-    </svg>
+    <img src={asset('logo.svg')} alt="" width="30" height="30" />
     PrivateDrop
   </strong>
   <ol aria-label="Progress">
@@ -44,14 +43,6 @@
     align-items: center;
     gap: 0.5rem;
     font-size: 1.15rem;
-  }
-  svg {
-    fill: none;
-    stroke: var(--on-accent);
-    stroke-width: 1.8;
-    background: var(--mint);
-    border-radius: 8px;
-    padding: 3px;
   }
   .right {
     display: flex;
