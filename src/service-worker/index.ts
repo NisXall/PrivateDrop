@@ -11,7 +11,11 @@ const FILES = [...immutable, ...assets, ...prerendered].map(
 
 // Download the whole app once, so it works with the network off.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })))),
+  );
 });
 
 // Runs only after every old tab is closed, so an open document is never disturbed.
@@ -33,5 +37,15 @@ self.addEventListener('fetch', (event) => {
       .open(CACHE)
       .then((cache) => cache.match(event.request, { ignoreSearch: true, ignoreVary: true }))
       .then((hit) => hit ?? fetch(event.request)),
+  );
+});
+
+// The page asks for the new version. Unasked, it only takes over if no other tab is using the app.
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'activate') return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((tabs) => {
+      if (event.data.force || tabs.length <= 1) return self.skipWaiting();
+    }),
   );
 });

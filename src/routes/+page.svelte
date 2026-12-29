@@ -7,10 +7,20 @@
   import StartScreen from '#lib/features/start/StartScreen.svelte';
   import { sample } from '#lib/sample';
   import { Session } from '#lib/state/session.svelte';
+  import { Updates } from '#lib/state/updates.svelte';
+  import UpdateBanner from '#lib/ui/UpdateBanner.svelte';
   import Footer from '#lib/ui/Footer.svelte';
   import Header from '#lib/ui/Header.svelte';
 
   const doc = new Session();
+  const updates = new Updates();
+  const idle = () => !doc.bytes && !doc.reading;
+
+  $effect(() => updates.watch(idle));
+  // With nothing open there is nothing to lose, so update at once.
+  $effect(() => {
+    if (idle()) updates.apply(false);
+  });
 </script>
 
 <svelte:head><title>PrivateDrop: redact a PDF on your device</title></svelte:head>
@@ -20,6 +30,10 @@
     step={doc.reading ? 1 : !doc.bytes ? 0 : doc.results.length ? 3 : 2}
     onsettings={() => (doc.settings = !doc.settings)}
   />
+
+  {#if updates.waiting && !idle()}
+    <UpdateBanner onupdate={() => updates.apply(true)} />
+  {/if}
 
   <main>
     {#if doc.settings}
