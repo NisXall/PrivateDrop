@@ -9,6 +9,7 @@
   import { Session } from '#lib/state/session.svelte';
   import { Updates } from '#lib/state/updates.svelte';
   import UpdateBanner from '#lib/ui/UpdateBanner.svelte';
+  import ConfirmExit from '#lib/ui/ConfirmExit.svelte';
   import Footer from '#lib/ui/Footer.svelte';
   import Header from '#lib/ui/Header.svelte';
 
@@ -29,6 +30,7 @@
   <Header
     step={doc.reading ? 1 : !doc.bytes ? 0 : doc.results.length ? 3 : 2}
     onsettings={() => (doc.settings = !doc.settings)}
+    onexit={idle() ? undefined : () => (doc.leaving = true)}
   />
 
   {#if updates.waiting && !idle()}
@@ -60,4 +62,8 @@
   </main>
 
   <Footer />
+
+  {#if doc.leaving}
+    <ConfirmExit oncancel={() => (doc.leaving = false)} onconfirm={() => doc.end()} />
+  {/if}
 </div>

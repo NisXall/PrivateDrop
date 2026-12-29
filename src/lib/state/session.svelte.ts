@@ -123,6 +123,23 @@ export class Session {
         : 'That did not work. Use an undamaged PDF, PNG or JPEG without a password.';
   }
 
+  /** Asked to leave: the screen shows a confirmation first. */
+  leaving = $state(false);
+
+  /** Forgets the document and everything done with it. */
+  end() {
+    if (this.reading) this.cancel();
+    this.close();
+    this.findings = [];
+    this.texts = [];
+    this.warnings = [];
+    this.pages = 0;
+    this.active = undefined;
+    this.message = '';
+    this.settings = false;
+    this.leaving = false;
+  }
+
   close() {
     this.discard();
     this.bytes = undefined;

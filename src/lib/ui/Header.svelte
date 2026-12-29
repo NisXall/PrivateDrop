@@ -3,7 +3,7 @@
 
   import Icon from '#lib/ui/Icon.svelte';
 
-  let { step, onsettings }: { step: number; onsettings: () => void } = $props();
+  let { step, onsettings, onexit }: { step: number; onsettings: () => void; onexit?: () => void } = $props();
   const steps = ['Start', 'Reading', 'Review', 'Export'];
 </script>
 
@@ -19,6 +19,9 @@
   </ol>
   <div class="right">
     <span class="good"><Icon name="lock" size={16} /> On-device only</span>
+    {#if onexit}
+      <button onclick={onexit}>Exit</button>
+    {/if}
     <button class="gear" aria-label="Settings and privacy" title="Settings and privacy" onclick={onsettings}>
       <Icon name="settings" size={22} />
     </button>

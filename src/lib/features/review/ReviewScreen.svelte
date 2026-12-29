@@ -11,7 +11,7 @@
 <div class="review">
   <div class="top">
     <div class="group">
-      <button aria-label="New document" title="New document" onclick={() => doc.close()}>←</button>
+      <button aria-label="New document" title="New document" onclick={() => (doc.leaving = true)}>←</button>
       <div>
         <h1>Review document</h1>
         <small>{doc.pages} {doc.pages === 1 ? 'page' : 'pages'} · {doc.findings.length} findings</small>
