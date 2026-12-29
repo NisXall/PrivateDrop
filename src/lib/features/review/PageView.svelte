@@ -144,11 +144,11 @@
   }
   .draft {
     position: absolute;
-    border: 2px dashed #547ed6;
+    border: 2px dashed var(--mint);
     background: #b9d0ff66;
   }
   .active {
-    outline: 3px solid #547ed6;
+    outline: 3px solid var(--mint);
     outline-offset: 1px;
   }
 </style>

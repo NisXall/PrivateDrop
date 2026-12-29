@@ -72,7 +72,7 @@
   input {
     min-height: 2.75rem;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 3px;
     padding: 0 0.6rem;
     font: inherit;
   }
@@ -81,16 +81,16 @@
     padding: 0.1rem 0.5rem;
     margin-bottom: 0.3rem;
     border-radius: 6px;
-    background: #e1f6ef;
-    color: #19654f;
+    background: #18281e;
+    color: var(--good);
   }
   .bad {
-    background: #fcebed;
-    color: #a33240;
+    background: #2b1d1c;
+    color: var(--bad);
   }
   .skip {
-    background: #fff3d9;
-    color: #825200;
+    background: #2a2316;
+    color: var(--warn);
   }
   .actions {
     display: flex;

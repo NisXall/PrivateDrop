@@ -27,7 +27,7 @@
     justify-content: space-between;
     gap: 0.6rem;
     padding: 0.7rem 1.2rem;
-    background: white;
+    background: var(--shell);
     border-bottom: 1px solid var(--line);
   }
   strong {
@@ -38,7 +38,7 @@
   }
   svg {
     fill: none;
-    stroke: var(--navy);
+    stroke: var(--on-accent);
     stroke-width: 1.8;
     background: var(--mint);
     border-radius: 8px;
@@ -57,8 +57,8 @@
     border-radius: 8px;
   }
   li[aria-current] {
-    background: #e5f8f2;
-    color: #155745;
+    background: #302919;
+    color: var(--mint);
     font-weight: 700;
   }
 </style>

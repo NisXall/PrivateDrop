@@ -1,10 +1,23 @@
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-800.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+
 :root {
-  --base: #f7f9fc;
-  --navy: #111c2d;
-  --ink: #182438;
-  --muted: #5a6b82;
-  --line: #e5eaf0;
-  --mint: #66d9c1;
+  color-scheme: dark;
+  --base: #121212;
+  --shell: #191919;
+  --surface: #202020;
+  --navy: #f3f2ee;
+  --ink: #f3f2ee;
+  --muted: #b0b0aa;
+  --line: #393939;
+  --edge: #64645f;
+  --mint: #ffcd00;
+  --on-accent: #121212;
+  --good: #8adca9;
+  --warn: #f0ce82;
+  --bad: #ffaaa5;
 }
 body {
   margin: 0;
@@ -19,7 +32,7 @@ h2 {
 }
 select {
   min-height: 2.75rem;
-  border-radius: 10px;
+  border-radius: 3px;
   font: inherit;
 }
 a.button,
@@ -34,8 +47,8 @@ button,
   min-height: 2.75rem;
   padding: 0 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
+  border-radius: 3px;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
@@ -48,16 +61,26 @@ button:disabled {
 button[aria-pressed='true'],
 .action {
   background: var(--mint);
-  color: var(--navy);
+  color: var(--on-accent);
   border-color: var(--mint);
 }
 :focus-visible {
-  outline: 3px solid #547ed6;
+  outline: 3px solid var(--mint);
   outline-offset: 2px;
 }
 .panel {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 3px;
   padding: 1rem;
+}
+
+/* Keeps the footer at the bottom on short screens. */
+body > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+body > div > footer {
+  margin-top: auto;
 }
